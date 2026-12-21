@@ -1,5 +1,8 @@
 package io.quarkusdroneshop.infrastructure;
 
+import io.quarkusdroneshop.application.RewardService;
+import io.quarkusdroneshop.domain.valueobjects.OrderIn;
+import io.quarkusdroneshop.domain.valueobjects.OrderUp;
 import io.quarkus.runtime.annotations.RegisterForReflection;
 import org.apache.avro.generic.GenericRecord;
 
@@ -28,6 +31,9 @@ public class KafkaService {
     @Channel("rewards")
     Emitter<Object> emitter;
 
+    @Inject
+    RewardService rewardService;
+
     // このメソッドに実装する。同じチャンネルを読む @Incoming を別のクラスに作らない (1 チャンネルにつき、購読者は 1 つ)。
     @Incoming("orders-in")
     @Acknowledgment(Acknowledgment.Strategy.PRE_PROCESSING)
@@ -43,7 +49,24 @@ public class KafkaService {
             // スキーマは src/main/resources/avro/ に置く (Coding Agent が fetch_input_schemas で得て保存する)。
             logger.info("Received Avro record: schema={}", record.getSchema().getFullName());
 
-            // TODO: ここにビジネスロジックを実装する
+            OrderIn input = new OrderIn(
+                    AvroFields.getString(record, "itemId"),
+                    AvroFields.getString(record, "orderId"),
+                    AvroFields.getString(record, "workStatus"),
+                    AvroFields.getString(record, "loyaltyMemberId"),
+                    AvroFields.getDecimal(record, "orderTotal"),
+                    AvroFields.getLong(record, "orderItemCount")
+            );
+
+            rewardService.process(input, this::sendReward);
         });
+    }
+
+    private void sendReward(OrderUp orderUp) {
+        RewardEvent event = new RewardEvent();
+        event.customerName = orderUp.customerName();
+        event.orderId = orderUp.orderId();
+        event.rewardAmount = orderUp.rewardAmount();
+        emitter.send(event);
     }
 }
