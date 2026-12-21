@@ -1,0 +1,23 @@
+# このアプリの API 仕様。変更を push すると、変更検知 (api-change-detection) が差分を見て、
+# 互換 / 非互換を判定し、Datamesh Console の承認待ちに載せる (承認後に OpenMetadata へ反映)。
+# REST のエンドポイントを足したら、ここにも書く (書かないと、変更が検知されない)。
+openapi: 3.0.3
+info:
+  title: quarkusdroneshop-reward
+  description: quarkusdroneshop-reward の API
+  version: 1.0.0
+paths:
+  /q/health/live:
+    get:
+      summary: 生存確認 (liveness)
+      responses:
+        "200":
+          description: 動いている
+  /q/health/ready:
+    get:
+      summary: 受付可能か (readiness)
+      responses:
+        "200":
+          description: 受け付けられる
+        "503":
+          description: まだ受け付けられない

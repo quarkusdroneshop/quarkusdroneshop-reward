@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: reward
+  labels:
+    app: reward
+    app.kubernetes.io/name: reward
+    app.kubernetes.io/instance: quarkusdroneshop-reward
+    app.kubernetes.io/part-of: quarkusdroneshop
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: reward
+  template:
+    metadata:
+      labels:
+        app: reward
+        app.kubernetes.io/name: reward
+        app.kubernetes.io/instance: quarkusdroneshop-reward
+        app.kubernetes.io/part-of: quarkusdroneshop
+    spec:
+      containers:
+        - name: reward
+          # イメージは、Pipeline が ArgoCD の Application (kustomize.images) で、digest に差し替える
+          image: image-registry.openshift-image-registry.svc:5000/quarkusdroneshop-demo/reward:latest
+          ports:
+            - containerPort: 8080
+              protocol: TCP
+            - containerPort: 8443
+              protocol: TCP
+          env:
+            - name: JAVA_OPTS_APPEND
+              value: "-Dquarkus.profile=prod"
+            - name: KAFKA_BOOTSTRAP_URLS
+              valueFrom: { configMapKeyRef: { name: droneshop-config, key: KAFKA_BOOTSTRAP_URLS, optional: true } }
+            - name: QUARKUS_LOG_LEVEL
+              valueFrom: { configMapKeyRef: { name: droneshop-config, key: QUARKUS_LOG_LEVEL, optional: true } }
+            - name: QUARKUSDRONESHOP_LOG_LEVEL
+              valueFrom: { configMapKeyRef: { name: droneshop-config, key: QUARKUSDRONESHOP_LOG_LEVEL, optional: true } }
+            # DB を使うアプリだけが読む。ConfigMap / Secret に無いときは、空のまま (任意)
+            - name: PGSQL_URL
+              valueFrom: { configMapKeyRef: { name: droneshop-config, key: PGSQL_URL, optional: true } }
+            - name: PGSQL_USER
+              valueFrom: { secretKeyRef: { name: droneshopdb-pguser-droneshopadmin, key: user, optional: true } }
+            - name: PGSQL_PASS
+              valueFrom: { secretKeyRef: { name: droneshopdb-pguser-droneshopadmin, key: password, optional: true } }
+            # 入力が Avro: スキーマを引くレジストリの URL。ORDERS_IN_REGISTRY_URL は、入力トピックを書いたサイト (Flink のあるサイト) のレジストリ。
+            # 未設定なら APICURIO_REGISTRY_URL (自サイト) を使う。どちらも無いと、Avro のスキーマを引けず、起動に失敗する
+            - name: APICURIO_REGISTRY_URL
+              valueFrom: { configMapKeyRef: { name: droneshop-config, key: APICURIO_REGISTRY_URL, optional: true } }
+            - name: ORDERS_IN_REGISTRY_URL
+              valueFrom: { configMapKeyRef: { name: droneshop-config, key: ORDERS_IN_REGISTRY_URL, optional: true } }
+          livenessProbe:
+            httpGet: { path: /q/health/live, port: 8080 }
+            initialDelaySeconds: 15
+            periodSeconds: 15
+          readinessProbe:
+            httpGet: { path: /q/health/ready, port: 8080 }
+            initialDelaySeconds: 10
+            periodSeconds: 10

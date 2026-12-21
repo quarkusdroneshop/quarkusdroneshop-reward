@@ -1,0 +1,66 @@
+# Developer Hub のウィザードで入力された機能仕様。Coding Agent が、この仕様を満たすよう実装する。
+# 値は YAML として安全に出力する (dump)。決められない点は open_questions に書く。
+feature: "first-feature"
+target_service: "quarkusdroneshop-reward"
+summary: "注文の合計が 100 ドル以上のとき、会員にリワードポイント (合計の 10%) を付与する"
+
+functional_requirements:
+
+  - id: FR-1
+    text: "注文の合計が 100 ドル以上のとき、会員にリワードポイント (合計の 10%) を付与する"
+
+  - id: FR-2
+    text: "付与は、注文ごとに 1 回だけ行う (同じ完了を重複して受信しても、再び付与しない)"
+
+
+preconditions:
+  - id: PRE-1
+    text: "注文の合計が 100 ドル以上で、会員 ID がある"
+    on_violation: "何もせず正常終了する (冪等。エラーにしない)"
+
+postconditions:
+  - id: POST-1
+    text: "付与したポイント (合計の 10%、小数は切り捨て) が、会員のポイントに 1 回だけ加算されている"
+
+# 契約外の入力の扱いと、金額の表現。入力があるときだけ出力する (空欄のときは、従来どおり空)。
+
+invariants:
+
+  - "注文の合計が null のときは、付与しない。会員 ID や注文 ID が欠けたイベントは、捨てて、記録だけ残す (エラーにしない)"
+
+
+  - "金額は BigDecimal、小数 2 桁 (120.00 と 120.0 は別の値になるため、桁数を揃える)。比較は compareTo を使う。ポイントは、整数で、切り捨て"
+
+
+
+# 受信・送信する Kafka トピック。選んだときだけ出力する。create: true は、このウィザードが新規に作るトピック。
+
+kafka:
+
+  consumes:
+
+    - topic: "dataproduct-assembly-order-work"
+
+
+
+  produces:
+    - topic: "rewards"
+      create: false
+
+
+
+acceptance_examples:
+  - given: "会員 M1 の注文 O1。明細 2 件 (60.00 と 60.00)。両方とも完了済み"
+    when: "2 件目の完了を受信する"
+    then: "O1 に 12 ポイントを付与し、付与の結果を 1 件出力する"
+
+non_functional:
+  performance: "なし"
+  security: "なし"
+  observability: "なし"
+
+contracts:
+  events: "なし"
+  apis: "なし"
+
+open_questions: []

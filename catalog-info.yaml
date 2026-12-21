@@ -1,0 +1,31 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: quarkusdroneshop-reward
+  description: "quarkusdroneshop-reward のマイクロサービスです"
+  tags:
+    - latest
+    - b-cluster
+  labels:
+    app: reward
+  annotations:
+    backstage.io/techdocs-ref: dir:.
+    backstage.io/kubernetes-id: quarkusdroneshop-reward
+    backstage.io/kubernetes-cluster: b-cluster
+    backstage.io/kubernetes-label-selector: app.kubernetes.io/instance=quarkusdroneshop-reward
+    argocd/app-selector: app.kubernetes.io/instance=quarkusdroneshop-reward
+    tektonci.io/pipeline: build-and-push-quarkusdroneshop-reward
+    tektonci.io/pipelineNamespace: quarkusdroneshop-cicd
+    tekton.dev/type: pipeline
+    tekton.dev/cicd: "true"
+    janus-idp.io/tekton: "true"
+    rhdh.redhat.com/tekton-enabled: "true"
+spec:
+  type: microservice
+  lifecycle: production
+  owner: user:default/nmushino
+  system: b-cluster
+  dependsOn:
+    - resource:shop-asite-orders-in
+  consumesApis:
+    - kafka-asite-orders-in

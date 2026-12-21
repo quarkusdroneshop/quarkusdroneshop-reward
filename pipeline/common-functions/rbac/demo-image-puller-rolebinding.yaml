@@ -1,0 +1,16 @@
+# demo の Pod が、cicd でビルドしたイメージを取得できるようにする。
+# パイプラインの oc policy add-role-to-user は、pipeline SA に権限がなく、失敗が隠れる (2>/dev/null || true)。
+# そのため、ここで最初から付ける。無いと、デプロイした Pod が ImagePullBackOff (authentication required) になる。
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: demo-image-puller
+  namespace: quarkusdroneshop-cicd
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: system:image-puller
+subjects:
+- apiGroup: rbac.authorization.k8s.io
+  kind: Group
+  name: system:serviceaccounts:quarkusdroneshop-demo
